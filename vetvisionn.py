@@ -31,8 +31,8 @@ st.set_page_config(
 
 
 @st.cache_data(show_spinner=False)
-def obtener_imagen_base64(ruta_imagen: str, max_lado: int = 800, calidad: int = 75) -> str:
-    """Comprime y convierte una imagen a base64 en caché para cargar rápido en PC y móvil."""
+def obtener_imagen_ligera(ruta_imagen: str, max_lado: int = 640, calidad: int = 68) -> str:
+    """Comprime y cachea una imagen para que el teléfono descargue menos datos."""
     if not ruta_imagen or not os.path.exists(ruta_imagen):
         return ""
     try:
@@ -46,15 +46,14 @@ def obtener_imagen_base64(ruta_imagen: str, max_lado: int = 800, calidad: int = 
         return ""
 
 
-fondo_b64 = obtener_imagen_base64("fonditoapp.jpg", max_lado=900, calidad=72)
-patita_b64 = obtener_imagen_base64("patitacute.png", max_lado=700, calidad=75)
-flechita_b64 = obtener_imagen_base64("flechita.webp", max_lado=120, calidad=80)
-cargando_b64 = obtener_imagen_base64("cargandopink.jpg", max_lado=160, calidad=75)
-chihuahua_b64 = obtener_imagen_base64("chihuahua.jpg", max_lado=500, calidad=75)
-perrito_b64 = obtener_imagen_base64("perrito.jpg", max_lado=500, calidad=75)
+fondo_b64 = obtener_imagen_ligera("fonditoapp.jpg", max_lado=720, calidad=65)
+patita_b64 = obtener_imagen_ligera("patitacute.png", max_lado=560, calidad=68)
+flechita_b64 = obtener_imagen_ligera("flechita.webp", max_lado=96, calidad=75)
+chihuahua_b64 = obtener_imagen_ligera("chihuahua.jpg", max_lado=380, calidad=65)
+perrito_b64 = obtener_imagen_ligera("perrito.jpg", max_lado=380, calidad=65)
 
 PATITA_BLANCA_SVG = """
-<svg width="24" height="24" viewBox="0 0 24 24" fill="#FFFFFF" xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle; display: inline-block;">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle; display: inline-block;">
     <ellipse cx="6.5" cy="7.5" rx="2.1" ry="2.8"/>
     <ellipse cx="11.2" cy="5.8" rx="2.1" ry="2.8"/>
     <ellipse cx="15.8" cy="7.5" rx="2.1" ry="2.8"/>
@@ -73,18 +72,12 @@ css_fondo_app = (
 )
 
 css_fondo_sidebar = (
-    "background-image: linear-gradient(rgba(249, 207, 224, 0.86), rgba(249, 207, 224, 0.86)), "
-    f'url("data:image/jpeg;base64,{fondo_b64}") !important;'
-    "background-size: cover !important;"
-    "background-position: center !important;"
-    "background-repeat: no-repeat !important;"
-    if fondo_b64
-    else "background-color: #f9cfe0 !important;"
+    "background-color: rgba(249, 207, 224, 0.96) !important;"
 )
 
 estilo_icono_sidebar = (
     f'background-image: url("data:image/jpeg;base64,{flechita_b64}") !important;'
-    "background-size: 24px 24px !important;"
+    "background-size: 22px 22px !important;"
     "background-repeat: no-repeat !important;"
     "background-position: center !important;"
     if flechita_b64
@@ -94,7 +87,7 @@ estilo_icono_sidebar = (
 contenido_after_sidebar = (
     'content: "" !important;'
     if flechita_b64
-    else 'content: "☰" !important; font-size: 1.15rem !important; color: #262626 !important;'
+    else 'content: "☰" !important; font-size: 1.1rem !important; color: #262626 !important;'
 )
 
 st.markdown(
@@ -116,7 +109,7 @@ st.markdown(
 
         .stApp {{
             {css_fondo_app}
-            font-size: 1.05rem;
+            font-size: 1rem;
         }}
 
         [data-testid="stSidebar"],
@@ -124,20 +117,18 @@ st.markdown(
             {css_fondo_sidebar}
         }}
 
-        /* Botón de barra lateral visible y funcional */
         [data-testid="collapsedControl"],
         [data-testid="stSidebarCollapseButton"],
         [data-testid="stSidebarExpandButton"] {{
-            min-width: 44px !important;
-            height: 44px !important;
-            padding: 0 10px !important;
+            min-width: 42px !important;
+            height: 42px !important;
+            padding: 0 8px !important;
             display: inline-flex !important;
             align-items: center !important;
             justify-content: center !important;
             background-color: rgba(255, 198, 219, 0.96) !important;
             border: 2px solid #f08cb0 !important;
-            border-radius: 14px !important;
-            box-shadow: 0 4px 10px rgba(224, 86, 132, 0.2) !important;
+            border-radius: 12px !important;
         }}
 
         [data-testid="collapsedControl"] *,
@@ -154,61 +145,59 @@ st.markdown(
             display: inline-flex !important;
             align-items: center !important;
             justify-content: center !important;
-            width: 24px !important;
-            height: 24px !important;
+            width: 22px !important;
+            height: 22px !important;
             {estilo_icono_sidebar}
         }}
 
         .block-container {{
-            background-color: rgba(255, 220, 233, 0.92) !important;
-            border: 3px solid #f29bb9 !important;
-            border-radius: 26px;
-            padding: 1.8rem 2rem 2.2rem 2rem;
-            margin-top: 1.2rem;
-            margin-bottom: 1.8rem;
+            background-color: rgba(255, 220, 233, 0.93) !important;
+            border: 2.5px solid #f29bb9 !important;
+            border-radius: 24px;
+            padding: 1.5rem 1.8rem 2rem 1.8rem;
+            margin-top: 1rem;
+            margin-bottom: 1.5rem;
             max-width: 1080px;
-            box-shadow: 0 12px 30px rgba(214, 110, 150, 0.22);
         }}
 
         .banner-rosa {{
-            background: linear-gradient(135deg, rgba(255, 158, 187, 0.96) 0%, rgba(255, 194, 212, 0.96) 100%);
-            border-radius: 20px;
-            padding: 1.3rem 1.6rem;
-            margin-bottom: 1.2rem;
+            background: linear-gradient(135deg, rgba(255, 158, 187, 0.97) 0%, rgba(255, 194, 212, 0.97) 100%);
+            border-radius: 18px;
+            padding: 1.15rem 1.4rem;
+            margin-bottom: 1rem;
             border: 2px solid #f47aa0;
         }}
 
         .banner-rosa h1 {{
-            font-size: 2rem !important;
-            margin-bottom: 0.25rem !important;
+            font-size: 1.85rem !important;
+            margin-bottom: 0.2rem !important;
         }}
 
         .ficha-rosa {{
-            background-color: rgba(255, 198, 219, 0.95) !important;
+            background-color: rgba(255, 198, 219, 0.96) !important;
             border: 2px solid #f08cb0 !important;
-            border-radius: 18px;
-            padding: 0.9rem 1.1rem;
-            margin-bottom: 0.85rem;
+            border-radius: 16px;
+            padding: 0.8rem 1rem;
+            margin-bottom: 0.8rem;
         }}
 
         .marco-patita img,
         .foto-extra-box img {{
             width: 100%;
-            max-height: 175px;
+            max-height: 155px;
             object-fit: cover;
-            border-radius: 16px;
+            border-radius: 14px;
             display: block;
-            margin-bottom: 0.9rem;
+            margin-bottom: 0.8rem;
         }}
 
         [data-testid="stFileUploaderDropzone"] {{
-            background-color: rgba(255, 230, 240, 0.96) !important;
+            background-color: rgba(255, 230, 240, 0.97) !important;
             border: 2px solid #ee82a8 !important;
-            border-radius: 18px !important;
-            padding: 0.9rem !important;
+            border-radius: 16px !important;
+            padding: 0.75rem !important;
         }}
 
-        /* Asegura que los textos y botones del cargador sean legibles */
         [data-testid="stFileUploaderDropzone"] span,
         [data-testid="stFileUploaderDropzone"] small,
         [data-testid="stFileUploaderDropzone"] div,
@@ -224,48 +213,29 @@ st.markdown(
             color: #262626 !important;
             border: 2px solid #e24c86 !important;
             border-radius: 20px !important;
-            min-height: 42px !important;
-            padding: 0.5rem 1.1rem !important;
-            white-space: nowrap !important;
-        }}
-
-        .cargando-custom {{
-            display: flex;
-            align-items: center;
-            gap: 0.7rem;
-            background-color: rgba(255, 212, 228, 0.96);
-            border: 2px solid #f08cb0;
-            border-radius: 16px;
-            padding: 0.65rem 0.95rem;
-            margin-bottom: 0.85rem;
-        }}
-
-        .cargando-custom img {{
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            object-fit: cover;
+            min-height: 44px !important;
+            padding: 0.5rem 1rem !important;
         }}
 
         @media (max-width: 768px) {{
             .block-container {{
-                padding: 1rem 0.95rem 1.5rem 0.95rem !important;
-                border-radius: 20px !important;
-                margin-top: 0.6rem !important;
-                margin-bottom: 1rem !important;
+                padding: 0.9rem 0.85rem 1.4rem 0.85rem !important;
+                border-radius: 18px !important;
+                margin-top: 0.5rem !important;
+                margin-bottom: 0.9rem !important;
             }}
 
             .banner-rosa {{
-                padding: 1rem 1.1rem !important;
+                padding: 0.9rem 1rem !important;
             }}
 
             .banner-rosa h1 {{
-                font-size: 1.45rem !important;
+                font-size: 1.38rem !important;
             }}
 
             .marco-patita img,
             .foto-extra-box img {{
-                max-height: 145px !important;
+                max-height: 130px !important;
             }}
         }}
     </style>
@@ -306,12 +276,12 @@ def obtener_modelo(ruta_modelo: str):
     return modelo, tf
 
 
-def cargar_imagen_segura(archivo_subido) -> Image.Image:
-    """Lee y normaliza la imagen subida para que no falle por rotación o tamaño en móvil."""
+def cargar_imagen_ligera(archivo_subido) -> Image.Image:
+    """Normaliza rotación y reduce tamaño en memoria para no saturar teléfonos."""
     archivo_subido.seek(0)
     with Image.open(archivo_subido) as im:
         img_limpia = ImageOps.exif_transpose(im).convert("RGB")
-        img_limpia.thumbnail((1200, 1200))
+        img_limpia.thumbnail((960, 960))
         return img_limpia.copy()
 
 
@@ -372,14 +342,14 @@ with col_izq:
     imagen_lista = None
     if foto is not None:
         try:
-            imagen_lista = cargar_imagen_segura(foto)
+            imagen_lista = cargar_imagen_ligera(foto)
             vista_previa = imagen_lista.copy()
-            vista_previa.thumbnail((640, 640))
-            st.image(vista_previa, caption="Vista previa de la foto", use_container_width=True)
-            analizar = st.button("Analizar imagen", type="primary", use_container_width=True)
+            vista_previa.thumbnail((540, 540))
+            st.image(vista_previa, caption="Vista previa de la foto", width="stretch")
+            analizar = st.button("Analizar imagen", type="primary", width="stretch")
         except Exception as e:
             analizar = False
-            st.error(f"No se pudo cargar la imagen (prueba con otra o de menor peso): {e}")
+            st.error(f"No se pudo leer la imagen: {e}")
     else:
         analizar = False
         if perrito_b64:
@@ -403,36 +373,28 @@ with col_der:
         unsafe_allow_html=True,
     )
     if imagen_lista is not None and analizar:
-        estado_carga = st.empty()
-        if cargando_b64:
-            estado_carga.markdown(
-                f'<div class="cargando-custom"><img src="data:image/jpeg;base64,{cargando_b64}" alt="Cargando"><span>Revisando la imagen...</span></div>',
-                unsafe_allow_html=True,
-            )
-        try:
-            modelo, tf_mod = obtener_modelo(RUTA_MODELO_POR_DEFECTO)
-            lote = preparar_imagen(imagen_lista, tf_mod)
-            probs = modelo.predict(lote, verbose=0)[0]
-            estado_carga.empty()
+        with st.spinner("Revisando la imagen..."):
+            try:
+                modelo, tf_mod = obtener_modelo(RUTA_MODELO_POR_DEFECTO)
+                lote = preparar_imagen(imagen_lista, tf_mod)
+                probs = modelo.predict(lote, verbose=0)[0]
 
-            idx = int(np.argmax(probs))
-            clase_top = CLASES[idx]
-            confianza_top = float(probs[idx]) * 100
-            urgencia, nota = INFO_CLASES[clase_top]
+                idx = int(np.argmax(probs))
+                clase_top = CLASES[idx]
+                confianza_top = float(probs[idx]) * 100
+                urgencia, nota = INFO_CLASES[clase_top]
 
-            m1, m2 = st.columns(2)
-            m1.metric("Resultado principal", clase_top, f"{confianza_top:.1f}%")
-            m2.metric("Nivel de atención", urgencia)
+                m1, m2 = st.columns(2)
+                m1.metric("Resultado principal", clase_top, f"{confianza_top:.1f}%")
+                m2.metric("Nivel de atención", urgencia)
 
-            st.markdown(f'<div class="ficha-rosa"><b>Sugerencia:</b> {nota}</div>', unsafe_allow_html=True)
+                st.markdown(f'<div class="ficha-rosa"><b>Sugerencia:</b> {nota}</div>', unsafe_allow_html=True)
 
-            for etiqueta, p in sorted(zip(CLASES, probs), key=lambda x: x[1], reverse=True):
-                pct = float(p) * 100
-                st.write(f"**{etiqueta}** — {pct:.1f}%")
-                st.progress(min(max(float(p), 0.0), 1.0))
-        except Exception as e:
-            estado_carga.empty()
-            st.error(f"Error al analizar la imagen: {e}")
+                for etiqueta, p in sorted(zip(CLASES, probs), key=lambda x: x[1], reverse=True):
+                    pct = float(p) * 100
+                    st.write(f"**{etiqueta}** — {pct:.1f}%")
+                    st.progress(min(max(float(p), 0.0), 1.0))
+            except Exception as e:
+                st.error(f"Error al analizar la imagen: {e}")
     else:
         st.write("Sube una foto de tu perrito o gatito y pulsa **Analizar imagen** para ver los porcentajes.")
-
