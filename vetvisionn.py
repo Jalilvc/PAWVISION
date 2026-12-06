@@ -162,6 +162,14 @@ st.markdown(
             margin-bottom: 0.2rem !important;
         }
 
+        .aviso-plataforma {
+            background-color: rgba(255, 206, 224, 0.98) !important;
+            border: 2px solid #eb6f9b !important;
+            border-radius: 16px;
+            padding: 0.85rem 1.1rem;
+            margin-bottom: 1rem;
+        }
+
         .ficha-rosa {
             background-color: rgba(255, 198, 219, 0.96) !important;
             border: 2px solid #f08cb0 !important;
@@ -264,7 +272,7 @@ def obtener_modelo(ruta_modelo: str):
 
 
 def cargar_imagen_ligera(archivo_subido) -> Image.Image:
-    """Normaliza rotación y reduce tamaño en memoria para no saturar teléfonos."""
+    """Normaliza rotación y reduce tamaño en memoria para no saturar."""
     archivo_subido.seek(0)
     with Image.open(archivo_subido) as im:
         img_limpia = ImageOps.exif_transpose(im).convert("RGB")
@@ -302,6 +310,16 @@ st.markdown(
     <div class="banner-rosa">
         <h1>ᴥ ฅ PawVision · Detector Visual {PATITA_BLANCA_SVG}</h1>
         <div>Apoyo visual con visión artificial para perritos y gatitos · Uso orientativo, no médico</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    f"""
+    <div class="aviso-plataforma">
+        <b>✦ Aviso de compatibilidad:</b> Por el momento la app funciona en <b>PC o laptop</b>;
+        la versión para <b>móvil</b> sigue en desarrollo y optimización.
     </div>
     """,
     unsafe_allow_html=True,
