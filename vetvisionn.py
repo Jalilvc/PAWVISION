@@ -30,13 +30,32 @@ st.set_page_config(
 )
 
 
+def resolver_ruta_imagen(nombre_archivo: str) -> str:
+    """Busca el archivo en la carpeta actual o en subcarpetas habituales."""
+    if not nombre_archivo:
+        return ""
+    candidatos = [
+        nombre_archivo,
+        os.path.join(".", nombre_archivo),
+        os.path.join("assets", nombre_archivo),
+        os.path.join("img", nombre_archivo),
+        os.path.join("images", nombre_archivo),
+        os.path.join("static", nombre_archivo),
+    ]
+    for ruta in candidatos:
+        if os.path.exists(ruta):
+            return ruta
+    return ""
+
+
 @st.cache_data(show_spinner=False)
-def obtener_imagen_ligera(ruta_imagen: str, max_lado: int = 640, calidad: int = 68) -> str:
-    """Comprime y cachea una imagen para que el teléfono descargue menos datos."""
-    if not ruta_imagen or not os.path.exists(ruta_imagen):
+def obtener_imagen_ligera(nombre_archivo: str, max_lado: int = 440, calidad: int = 68) -> str:
+    """Comprime y cachea una imagen si existe en el proyecto."""
+    ruta_real = resolver_ruta_imagen(nombre_archivo)
+    if not ruta_real:
         return ""
     try:
-        with Image.open(ruta_imagen) as im:
+        with Image.open(ruta_real) as im:
             im = ImageOps.exif_transpose(im).convert("RGB")
             im.thumbnail((max_lado, max_lado))
             buf = io.BytesIO()
@@ -46,11 +65,8 @@ def obtener_imagen_ligera(ruta_imagen: str, max_lado: int = 640, calidad: int = 
         return ""
 
 
-fondo_b64 = obtener_imagen_ligera("fonditoapp.jpg", max_lado=720, calidad=65)
-patita_b64 = obtener_imagen_ligera("patitacute.png", max_lado=560, calidad=68)
-flechita_b64 = obtener_imagen_ligera("flechita.webp", max_lado=96, calidad=75)
-chihuahua_b64 = obtener_imagen_ligera("chihuahua.jpg", max_lado=380, calidad=65)
-perrito_b64 = obtener_imagen_ligera("perrito.jpg", max_lado=380, calidad=65)
+chihuahua_b64 = obtener_imagen_ligera("chihuahua.jpg", max_lado=440, calidad=68)
+perrito_b64 = obtener_imagen_ligera("perrito.jpg", max_lado=440, calidad=68)
 
 PATITA_BLANCA_SVG = """
 <svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF" xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle; display: inline-block;">
@@ -62,64 +78,36 @@ PATITA_BLANCA_SVG = """
 </svg>
 """
 
-css_fondo_app = (
-    f'background-image: url("data:image/jpeg;base64,{fondo_b64}") !important;'
-    "background-size: cover !important;"
-    "background-position: center !important;"
-    "background-repeat: no-repeat !important;"
-    if fondo_b64
-    else "background-color: #f9cfe0 !important;"
-)
-
-css_fondo_sidebar = (
-    "background-color: rgba(249, 207, 224, 0.96) !important;"
-)
-
-estilo_icono_sidebar = (
-    f'background-image: url("data:image/jpeg;base64,{flechita_b64}") !important;'
-    "background-size: 22px 22px !important;"
-    "background-repeat: no-repeat !important;"
-    "background-position: center !important;"
-    if flechita_b64
-    else "background-image: none !important;"
-)
-
-contenido_after_sidebar = (
-    'content: "" !important;'
-    if flechita_b64
-    else 'content: "☰" !important; font-size: 1.1rem !important; color: #262626 !important;'
-)
-
 st.markdown(
-    f"""
+    """
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Pacifico&display=swap" rel="stylesheet">
     <style>
-        :root {{
+        :root {
             --fuente-cute: 'Pacifico', 'Caveat', cursive;
-        }}
+        }
 
         .stApp,
         [data-testid="stSidebar"],
-        [data-testid="stSidebar"] * {{
+        [data-testid="stSidebar"] * {
             font-family: var(--fuente-cute) !important;
             color: #262626 !important;
-        }}
+        }
 
-        .stApp {{
-            {css_fondo_app}
+        .stApp {
+            background-color: #f9cfe0 !important;
             font-size: 1rem;
-        }}
+        }
 
         [data-testid="stSidebar"],
-        [data-testid="stSidebar"] > div {{
-            {css_fondo_sidebar}
-        }}
+        [data-testid="stSidebar"] > div {
+            background-color: rgba(249, 207, 224, 0.96) !important;
+        }
 
         [data-testid="collapsedControl"],
         [data-testid="stSidebarCollapseButton"],
-        [data-testid="stSidebarExpandButton"] {{
+        [data-testid="stSidebarExpandButton"] {
             min-width: 42px !important;
             height: 42px !important;
             padding: 0 8px !important;
@@ -129,115 +117,114 @@ st.markdown(
             background-color: rgba(255, 198, 219, 0.96) !important;
             border: 2px solid #f08cb0 !important;
             border-radius: 12px !important;
-        }}
+        }
 
         [data-testid="collapsedControl"] *,
         [data-testid="stSidebarCollapseButton"] *,
         [data-testid="stSidebarExpandButton"] *,
-        [data-testid="stIconMaterial"] {{
+        [data-testid="stIconMaterial"] {
             display: none !important;
-        }}
+        }
 
         [data-testid="collapsedControl"]::after,
         [data-testid="stSidebarCollapseButton"]::after,
-        [data-testid="stSidebarExpandButton"]::after {{
-            {contenido_after_sidebar}
+        [data-testid="stSidebarExpandButton"]::after {
+            content: "☰" !important;
+            font-size: 1.15rem !important;
+            color: #262626 !important;
             display: inline-flex !important;
             align-items: center !important;
             justify-content: center !important;
             width: 22px !important;
             height: 22px !important;
-            {estilo_icono_sidebar}
-        }}
+        }
 
-        .block-container {{
-            background-color: rgba(255, 220, 233, 0.93) !important;
+        .block-container {
+            background-color: rgba(255, 220, 233, 0.95) !important;
             border: 2.5px solid #f29bb9 !important;
             border-radius: 24px;
             padding: 1.5rem 1.8rem 2rem 1.8rem;
             margin-top: 1rem;
             margin-bottom: 1.5rem;
             max-width: 1080px;
-        }}
+        }
 
-        .banner-rosa {{
+        .banner-rosa {
             background: linear-gradient(135deg, rgba(255, 158, 187, 0.97) 0%, rgba(255, 194, 212, 0.97) 100%);
             border-radius: 18px;
             padding: 1.15rem 1.4rem;
             margin-bottom: 1rem;
             border: 2px solid #f47aa0;
-        }}
+        }
 
-        .banner-rosa h1 {{
+        .banner-rosa h1 {
             font-size: 1.85rem !important;
             margin-bottom: 0.2rem !important;
-        }}
+        }
 
-        .ficha-rosa {{
+        .ficha-rosa {
             background-color: rgba(255, 198, 219, 0.96) !important;
             border: 2px solid #f08cb0 !important;
             border-radius: 16px;
             padding: 0.8rem 1rem;
             margin-bottom: 0.8rem;
-        }}
+        }
 
-        .marco-patita img,
-        .foto-extra-box img {{
+        .foto-extra-box img {
             width: 100%;
-            max-height: 155px;
+            max-height: 165px;
             object-fit: cover;
             border-radius: 14px;
             display: block;
             margin-bottom: 0.8rem;
-        }}
+        }
 
-        [data-testid="stFileUploaderDropzone"] {{
+        [data-testid="stFileUploaderDropzone"] {
             background-color: rgba(255, 230, 240, 0.97) !important;
             border: 2px solid #ee82a8 !important;
             border-radius: 16px !important;
             padding: 0.75rem !important;
-        }}
+        }
 
         [data-testid="stFileUploaderDropzone"] span,
         [data-testid="stFileUploaderDropzone"] small,
         [data-testid="stFileUploaderDropzone"] div,
-        [data-testid="stFileUploaderDropzone"] button {{
+        [data-testid="stFileUploaderDropzone"] button {
             color: #262626 !important;
             opacity: 1 !important;
             visibility: visible !important;
-        }}
+        }
 
         div.stButton > button,
-        [data-testid="stFileUploaderDropzone"] button {{
+        [data-testid="stFileUploaderDropzone"] button {
             background: linear-gradient(180deg, #ff9ec4 0%, #ff79ad 52%, #f45e98 100%) !important;
             color: #262626 !important;
             border: 2px solid #e24c86 !important;
             border-radius: 20px !important;
             min-height: 44px !important;
             padding: 0.5rem 1rem !important;
-        }}
+        }
 
-        @media (max-width: 768px) {{
-            .block-container {{
+        @media (max-width: 768px) {
+            .block-container {
                 padding: 0.9rem 0.85rem 1.4rem 0.85rem !important;
                 border-radius: 18px !important;
                 margin-top: 0.5rem !important;
                 margin-bottom: 0.9rem !important;
-            }}
+            }
 
-            .banner-rosa {{
+            .banner-rosa {
                 padding: 0.9rem 1rem !important;
-            }}
+            }
 
-            .banner-rosa h1 {{
+            .banner-rosa h1 {
                 font-size: 1.38rem !important;
-            }}
+            }
 
-            .marco-patita img,
-            .foto-extra-box img {{
-                max-height: 130px !important;
-            }}
-        }}
+            .foto-extra-box img {
+                max-height: 140px !important;
+            }
+        }
     </style>
     """,
     unsafe_allow_html=True,
@@ -319,12 +306,6 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
-
-if patita_b64:
-    st.markdown(
-        f'<div class="marco-patita"><img src="data:image/jpeg;base64,{patita_b64}" alt="Patitas cute"></div>',
-        unsafe_allow_html=True,
-    )
 
 col_izq, col_der = st.columns([1.05, 1.25], gap="large")
 
