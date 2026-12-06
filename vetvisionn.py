@@ -350,5 +350,173 @@ css_base = """
             margin-top: 0.6rem !important;
         }
         .banner-rosa h1 {
-            font-size: 
+            font-size: 1.55rem !important;
+        }
+    }
+</style>
+"""
 
+estilos_finales = (
+    css_base.replace("__FONDO_APP__", css_fondo_app)
+    .replace("__FONDO_SIDEBAR__", css_fondo_sidebar)
+    .replace("__CONTENIDO_AFTER_SIDEBAR__", contenido_after_sidebar)
+    .replace("__ESTILO_ICONO_SIDEBAR__", estilo_icono_sidebar)
+)
+st.markdown(estilos_finales, unsafe_allow_html=True)
+
+INFO_CLASES = {
+    "Piel sana": ("Baja", "Sin signos visibles relevantes; mantén observación habitual."),
+    "Dermatitis / Alergia cutánea": ("Moderada", "Observa picazón o enrojecimiento; consulta si persiste."),
+    "Tiña (Dermatofitosis)": ("Moderada", "Puede ser contagiosa; aísla la zona y acude al veterinario."),
+    "Infección por ácaros / Sarna": ("Moderada-Alta", "Requiere valoración veterinaria para tratamiento específico."),
+    "Conjuntivitis / Irritación ocular": ("Alta", "Los problemas oculares conviene revisarlos pronto."),
+    "Herida o irritación superficial": ("Moderada-Alta", "Limpia con cuidado y revisa si hay sangrado o dolor."),
+}
+CLASES = list(INFO_CLASES.keys())
+IMG_SIZE = (224, 224)
+RUTA_MODELO_POR_DEFECTO = "modelo_mascotas.keras"
+
+
+@st.cache_resource(show_spinner=False)
+def obtener_modelo(ruta_modelo: str):
+    import tensorflow as tf
+
+    if ruta_modelo and os.path.exists(ruta_modelo):
+        modelo = tf.keras.models.load_model(ruta_modelo)
+        return modelo, tf, True
+
+    base = tf.keras.applications.MobileNetV2(
+        input_shape=(IMG_SIZE[0], IMG_SIZE[1], 3),
+        include_top=False,
+        weights="imagenet",
+        pooling="avg",
+    )
+    base.trainable = False
+    salida = tf.keras.layers.Dense(len(CLASES), activation="softmax")(base.output)
+    modelo = tf.keras.Model(inputs=base.input, outputs=salida)
+    return modelo, tf, False
+
+
+def preparar_imagen(img: Image.Image, tf_module) -> np.ndarray:
+    img_rgb = img.convert("RGB").resize(IMG_SIZE)
+    arr = tf_module.keras.utils.img_to_array(img_rgb)
+    arr = tf_module.keras.applications.mobilenet_v2.preprocess_input(arr)
+    return np.expand_dims(arr, axis=0)
+
+
+def mostrar_cargando_personalizado(contenedor, texto: str = "Revisando la imagen...") -> None:
+    if cargando_b64:
+        contenedor.markdown(
+            f"""
+            <div class="cargando-custom">
+                <img src="data:image/jpeg;base64,{cargando_b64}" alt="Cargando">
+                <span>{texto}</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    else:
+        contenedor.markdown(
+            f'<div class="cargando-custom"><span>{PATITA_BLANCA_SVG} {texto}</span></div>',
+            unsafe_allow_html=True,
+        )
+
+
+with st.sidebar:
+    st.markdown(f"### {PATITA_BLANCA_SVG} Tips para tu foto", unsafe_allow_html=True)
+    if chihuahua_b64:
+        st.markdown(
+            f'<div class="foto-extra-box"><img src="data:image/jpeg;base64,{chihuahua_b64}" alt="Chihuahua"></div>',
+            unsafe_allow_html=True,
+        )
+    st.markdown(
+        """
+        <div class="ficha-rosa">
+            <b>ᴥ Buena luz:</b> foto clara y sin sombras duras.<br>
+            <b>ฅ Enfoque:</b> acerca la cámara a la zona visible.<br>
+            <b>♡ Sin filtros:</b> evita ediciones que alteren el color.
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+st.markdown(
+    f"""
+    <div class="banner-rosa">
+        <h1>ᴥ ฅ PawVision · Detector Visual {PATITA_BLANCA_SVG}</h1>
+        <div>Apoyo visual con visión artificial para perritos y gatitos · Uso orientativo, no médico</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+if patita_b64:
+    st.markdown(
+        f'<div class="marco-patita"><img src="data:image/png;base64,{patita_b64}" alt="Patitas cute"></div>',
+        unsafe_allow_html=True,
+    )
+
+col_izq, col_der = st.columns([1.05, 1.25], gap="large")
+
+with col_izq:
+    st.markdown(
+        f'<div class="ficha-rosa"><b>{PATITA_BLANCA_SVG} Subir foto (Galería o Archivos)</b></div>',
+        unsafe_allow_html=True,
+    )
+    foto = st.file_uploader(
+        "Elige una foto de tu galería o archivos (JPG, PNG o WEBP)",
+        type=["jpg", "jpeg", "png", "webp"],
+        label_visibility="collapsed",
+    )
+
+    if foto is not None:
+        imagen = Image.open(foto)
+        st.image(imagen, caption="Vista previa de la foto", use_container_width=True)
+        analizar = st.button("Analizar imagen", type="primary", use_container_width=True)
+    else:
+        analizar = False
+        if perrito_b64:
+            st.markdown(
+                f'<div class="foto-extra-box"><img src="data:image/jpeg;base64,{perrito_b64}" alt="Perrito"></div>',
+                unsafe_allow_html=True,
+            )
+        st.markdown(
+            """
+            <div class="ficha-rosa">
+                <b>¿Qué puede detectar?</b><br>
+                Piel sana, dermatitis, tiña, ácaros/sarna, conjuntivitis o heridas superficiales.
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+with col_der:
+    st.markdown(
+        f'<div class="ficha-rosa"><b>♡ Resultados orientativos {PATITA_BLANCA_SVG}</b></div>',
+        unsafe_allow_html=True,
+    )
+    if foto is not None and analizar:
+        estado_carga = st.empty()
+        mostrar_cargando_personalizado(estado_carga, "Cargando modelo y revisando la imagen...")
+        modelo, tf_mod, _ = obtener_modelo(RUTA_MODELO_POR_DEFECTO)
+        lote = preparar_imagen(imagen, tf_mod)
+        probs = modelo.predict(lote, verbose=0)[0]
+        estado_carga.empty()
+
+        idx = int(np.argmax(probs))
+        clase_top = CLASES[idx]
+        confianza_top = float(probs[idx]) * 100
+        urgencia, nota = INFO_CLASES[clase_top]
+
+        m1, m2 = st.columns(2)
+        m1.metric("Resultado principal", clase_top, f"{confianza_top:.1f}%")
+        m2.metric("Nivel de atención", urgencia)
+
+        st.markdown(f'<div class="ficha-rosa"><b>Sugerencia:</b> {nota}</div>', unsafe_allow_html=True)
+
+        for etiqueta, p in sorted(zip(CLASES, probs), key=lambda x: x[1], reverse=True):
+            pct = float(p) * 100
+            st.write(f"**{etiqueta}** — {pct:.1f}%")
+            st.progress(min(max(float(p), 0.0), 1.0))
+    else:
+        st.write("Sube una foto de tu perrito o gatito y pulsa **Analizar imagen** para ver los porcentajes.")
