@@ -25,7 +25,7 @@ iniciar_streamlit_si_no_esta_activo()
 
 st.set_page_config(
     page_title="PawVision · Detector Visual",
-    page_icon="🐾",
+    page_icon="✦",
     layout="wide",
 )
 
@@ -40,9 +40,23 @@ def obtener_imagen_base64(ruta_imagen: str) -> str:
 
 RUTA_FONDO = "fonditoapp.jpg"
 RUTA_PATITA = "patitacute.png"
+RUTA_FLECHITA = "flechita.webp"
+RUTA_CARGANDO = "cargandopink.jpg"
 
 fondo_b64 = obtener_imagen_base64(RUTA_FONDO)
 patita_b64 = obtener_imagen_base64(RUTA_PATITA)
+flechita_b64 = obtener_imagen_base64(RUTA_FLECHITA)
+cargando_b64 = obtener_imagen_base64(RUTA_CARGANDO)
+
+PATITA_BLANCA_SVG = """
+<svg width="24" height="24" viewBox="0 0 24 24" fill="#FFFFFF" xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle; display: inline-block;">
+    <ellipse cx="6.5" cy="7.5" rx="2.1" ry="2.8"/>
+    <ellipse cx="11.2" cy="5.8" rx="2.1" ry="2.8"/>
+    <ellipse cx="15.8" cy="7.5" rx="2.1" ry="2.8"/>
+    <ellipse cx="18.8" cy="11.5" rx="1.8" ry="2.4"/>
+    <path d="M12 11.2C8.8 11.2 6.2 13.5 6.2 16.4C6.2 18.6 8.2 19.8 10.2 19.2C11.3 18.9 12.7 18.9 13.8 19.2C15.8 19.8 17.8 18.6 17.8 16.4C17.8 13.5 15.2 11.2 12 11.2Z"/>
+</svg>
+"""
 
 if fondo_b64:
     css_fondo_app = (
@@ -175,6 +189,43 @@ css_base = """
         display: block;
     }
 
+    .flechita-guia {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin: 0.4rem 0 0.85rem 0;
+    }
+
+    .flechita-guia img {
+        width: 56px;
+        height: auto;
+        border-radius: 10px;
+    }
+
+    .cargando-custom {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        background-color: rgba(255, 212, 228, 0.95);
+        border: 2px solid #f08cb0;
+        border-radius: 18px;
+        padding: 0.7rem 1rem;
+        margin-bottom: 0.9rem;
+    }
+
+    .cargando-custom img {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        object-fit: cover;
+        animation: girarCargando 1.6s linear infinite;
+    }
+
+    @keyframes girarCargando {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
     div.stTextInput input,
     [data-testid="stFileUploaderDropzone"] {
         background-color: rgba(255, 230, 240, 0.96) !important;
@@ -260,6 +311,7 @@ INFO_CLASES = {
 }
 CLASES = list(INFO_CLASES.keys())
 IMG_SIZE = (224, 224)
+RUTA_MODELO_POR_DEFECTO = "modelo_mascotas.keras"
 
 
 @st.cache_resource
@@ -286,28 +338,43 @@ def preparar_imagen(img: Image.Image) -> np.ndarray:
     return np.expand_dims(arr, axis=0)
 
 
+def mostrar_cargando_personalizado(contenedor, texto: str = "Revisando la imagen...") -> None:
+    if cargando_b64:
+        contenedor.markdown(
+            f"""
+            <div class="cargando-custom">
+                <img src="data:image/jpeg;base64,{cargando_b64}" alt="Cargando">
+                <span>{texto}</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    else:
+        contenedor.markdown(
+            f'<div class="cargando-custom"><span>{PATITA_BLANCA_SVG} {texto}</span></div>',
+            unsafe_allow_html=True,
+        )
+
+
 with st.sidebar:
-    st.markdown("### 🐾 Ajustes del modelo")
-    ruta = st.text_input("Ruta del modelo (.keras)", value="modelo_mascotas.keras")
-    st.markdown("---")
-    st.markdown("### 💡 Tips para tu foto")
+    st.markdown(f"### {PATITA_BLANCA_SVG} Tips para tu foto", unsafe_allow_html=True)
     st.markdown(
         """
         <div class="ficha-rosa">
-            🐶 <b>Buena luz:</b> foto clara y sin sombras duras.<br>
-            🐱 <b>Enfoque:</b> acerca la cámara a la zona visible.<br>
-            🎀 <b>Sin filtros:</b> evita ediciones que alteren el color.
+            <b>ᴥ Buena luz:</b> foto clara y sin sombras duras.<br>
+            <b>ฅ Enfoque:</b> acerca la cámara a la zona visible.<br>
+            <b>♡ Sin filtros:</b> evita ediciones que alteren el color.
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-modelo, modelo_real = obtener_modelo(ruta)
+modelo, modelo_real = obtener_modelo(RUTA_MODELO_POR_DEFECTO)
 
 st.markdown(
-    """
+    f"""
     <div class="banner-rosa">
-        <h1>🐶🐱 PawVision · Detector Visual</h1>
+        <h1>ᴥ ฅ PawVision · Detector Visual {PATITA_BLANCA_SVG}</h1>
         <div>Apoyo visual con visión artificial para perritos y gatitos · Uso orientativo, no médico</div>
     </div>
     """,
@@ -323,7 +390,20 @@ if patita_b64:
 col_izq, col_der = st.columns([1.05, 1.25], gap="large")
 
 with col_izq:
-    st.markdown('<div class="ficha-rosa"><b>📸 Subir fotografía de tu mascota</b></div>', unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="ficha-rosa"><b>{PATITA_BLANCA_SVG} Subir fotografía de tu mascota</b></div>',
+        unsafe_allow_html=True,
+    )
+    if flechita_b64:
+        st.markdown(
+            f"""
+            <div class="flechita-guia">
+                <img src="data:image/webp;base64,{flechita_b64}" alt="Flechita">
+                <span>Selecciona una foto aquí abajo</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
     foto = st.file_uploader(
         "Elige una imagen (JPG, PNG o WEBP)",
         type=["jpg", "jpeg", "png", "webp"],
@@ -347,11 +427,16 @@ with col_izq:
         )
 
 with col_der:
-    st.markdown('<div class="ficha-rosa"><b>💗 Resultados orientativos</b></div>', unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="ficha-rosa"><b>♡ Resultados orientativos {PATITA_BLANCA_SVG}</b></div>',
+        unsafe_allow_html=True,
+    )
     if foto is not None and analizar:
-        with st.spinner("Revisando la imagen..."):
-            lote = preparar_imagen(imagen)
-            probs = modelo.predict(lote, verbose=0)[0]
+        estado_carga = st.empty()
+        mostrar_cargando_personalizado(estado_carga, "Revisando la imagen...")
+        lote = preparar_imagen(imagen)
+        probs = modelo.predict(lote, verbose=0)[0]
+        estado_carga.empty()
 
         idx = int(np.argmax(probs))
         clase_top = CLASES[idx]
