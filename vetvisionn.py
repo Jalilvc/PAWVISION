@@ -2,12 +2,11 @@ import base64
 import os
 import sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 import streamlit as st
 
 
 def iniciar_streamlit_si_no_esta_activo() -> None:
-    """Lanza `streamlit run` automáticamente si el script se ejecuta con `python app.py`."""
     try:
         from streamlit.runtime.scriptrunner import get_script_run_ctx
 
@@ -30,30 +29,28 @@ st.set_page_config(
 
 
 @st.cache_data(show_spinner=False)
-def obtener_imagen_base64(ruta_imagen: str) -> str:
-    """Convierte una imagen a base64 y la guarda en caché."""
+def obtener_imagen_base64(ruta_imagen: str, max_lado: int = 900) -> str:
     if not ruta_imagen or not os.path.exists(ruta_imagen):
         return ""
     try:
-        with open(ruta_imagen, "rb") as f:
-            return base64.b64encode(f.read()).decode("utf-8")
+        with Image.open(ruta_imagen) as im:
+            im = ImageOps.exif_transpose(im).convert("RGB")
+            im.thumbnail((max_lado, max_lado))
+            import io
+
+            buf = io.BytesIO()
+            im.save(buf, format="JPEG", quality=75, optimize=True)
+            return base64.b64encode(buf.getvalue()).decode("utf-8")
     except Exception:
         return ""
 
 
-RUTA_FONDO = "fonditoapp.jpg"
-RUTA_PATITA = "patitacute.png"
-RUTA_FLECHITA = "flechita.webp"
-RUTA_CARGANDO = "cargandopink.jpg"
-RUTA_CHIHUAHUA = "chihuahua.jpg"
-RUTA_PERRITO = "perrito.jpg"
-
-fondo_b64 = obtener_imagen_base64(RUTA_FONDO)
-patita_b64 = obtener_imagen_base64(RUTA_PATITA)
-flechita_b64 = obtener_imagen_base64(RUTA_FLECHITA)
-cargando_b64 = obtener_imagen_base64(RUTA_CARGANDO)
-chihuahua_b64 = obtener_imagen_base64(RUTA_CHIHUAHUA)
-perrito_b64 = obtener_imagen_base64(RUTA_PERRITO)
+fondo_b64 = obtener_imagen_base64("fonditoapp.jpg", max_lado=900)
+patita_b64 = obtener_imagen_base64("patitacute.png", max_lado=700)
+flechita_b64 = obtener_imagen_base64("flechita.webp", max_lado=120)
+cargando_b64 = obtener_imagen_base64("cargandopink.jpg", max_lado=160)
+chihuahua_b64 = obtener_imagen_base64("chihuahua.jpg", max_lado=500)
+perrito_b64 = obtener_imagen_base64("perrito.jpg", max_lado=500)
 
 PATITA_BLANCA_SVG = """
 <svg width="24" height="24" viewBox="0 0 24 24" fill="#FFFFFF" xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle; display: inline-block;">
@@ -65,304 +62,126 @@ PATITA_BLANCA_SVG = """
 </svg>
 """
 
-if fondo_b64:
-    css_fondo_app = (
-        'background-image: url("data:image/jpeg;base64,' + fondo_b64 + '") !important;'
-        "background-size: cover !important;"
-        "background-position: center bottom !important;"
-        "background-repeat: no-repeat !important;"
-        "background-attachment: scroll !important;"
-    )
-    css_fondo_sidebar = (
-        "background-image: linear-gradient(rgba(249, 207, 224, 0.85), rgba(249, 207, 224, 0.85)), "
-        'url("data:image/jpeg;base64,' + fondo_b64 + '") !important;'
-        "background-size: cover !important;"
-        "background-position: center bottom !important;"
-        "background-repeat: no-repeat !important;"
-    )
-else:
-    css_fondo_app = "background-color: #f9cfe0 !important;"
-    css_fondo_sidebar = "background-color: #f9cfe0 !important;"
-
-if flechita_b64:
-    estilo_icono_sidebar = (
-        'background-image: url("data:image/webp;base64,' + flechita_b64 + '") !important;'
-        "background-size: 26px 26px !important;"
-        "background-repeat: no-repeat !important;"
-        "background-position: center !important;"
-    )
-    contenido_after_sidebar = 'content: "" !important;'
-else:
-    estilo_icono_sidebar = "background-image: none !important;"
-    contenido_after_sidebar = 'content: "☰" !important; font-size: 1.15rem !important; color: #262626 !important;'
-
-css_base = """
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Pacifico&display=swap" rel="stylesheet">
-<style>
-    :root {
-        --fuente-cute: 'Pacifico', 'Caveat', cursive;
-    }
-
-    .stApp,
-    [data-testid="stSidebar"],
-    [data-testid="stSidebar"] * {
-        font-family: var(--fuente-cute) !important;
-        color: #262626 !important;
-    }
-
-    .stApp p,
-    .stApp div,
-    .stApp span,
-    .stApp label,
-    .stApp li,
-    .stApp h1,
-    .stApp h2,
-    .stApp h3,
-    .stApp button,
-    .stApp input {
-        font-family: var(--fuente-cute) !important;
-    }
-
-    /* Botones de barra lateral: siempre visibles y con función clara (menú/tips) */
-    [data-testid="collapsedControl"],
-    [data-testid="stSidebarCollapseButton"],
-    [data-testid="stSidebarExpandButton"] {
-        width: auto !important;
-        min-width: 46px !important;
-        height: 44px !important;
-        padding: 0 10px !important;
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 6px !important;
-        background-color: rgba(255, 198, 219, 0.96) !important;
-        border: 2px solid #f08cb0 !important;
-        border-radius: 14px !important;
-        box-shadow: 0 4px 10px rgba(224, 86, 132, 0.2) !important;
-        overflow: hidden !important;
-    }
-
-    [data-testid="collapsedControl"] *,
-    [data-testid="stSidebarCollapseButton"] *,
-    [data-testid="stSidebarExpandButton"] *,
-    [data-testid="stIconMaterial"] {
-        font-size: 0 !important;
-        line-height: 0 !important;
-        color: transparent !important;
-        width: 0 !important;
-        height: 0 !important;
-        opacity: 0 !important;
-        overflow: hidden !important;
-    }
-
-    [data-testid="collapsedControl"]::after,
-    [data-testid="stSidebarCollapseButton"]::after,
-    [data-testid="stSidebarExpandButton"]::after {
-        __CONTENIDO_AFTER_SIDEBAR__
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: 28px !important;
-        height: 28px !important;
-        opacity: 1 !important;
-        __ESTILO_ICONO_SIDEBAR__
-    }
-
-    .stApp {
-        __FONDO_APP__
-        font-size: 1.08rem;
-    }
-
-    [data-testid="stHeader"] {
-        background-color: rgba(249, 207, 224, 0.72) !important;
-        backdrop-filter: blur(4px);
-        color: #262626 !important;
-    }
-
-    [data-testid="stSidebar"],
-    [data-testid="stSidebar"] > div {
-        __FONDO_SIDEBAR__
-    }
-
-    .block-container {
-        background-color: rgba(255, 220, 233, 0.90) !important;
-        border: 3px solid #f29bb9 !important;
-        border-radius: 28px;
-        padding: 2rem 2.4rem 2.6rem 2.4rem;
-        margin-top: 1.5rem;
-        margin-bottom: 2rem;
-        max-width: 1080px;
-        box-shadow: 0 12px 32px rgba(214, 110, 150, 0.24);
-    }
-
-    .banner-rosa {
-        background: linear-gradient(135deg, rgba(255, 158, 187, 0.96) 0%, rgba(255, 194, 212, 0.96) 100%);
-        border-radius: 22px;
-        padding: 1.5rem 1.8rem;
-        color: #262626 !important;
-        margin-bottom: 1.4rem;
-        border: 2px solid #f47aa0;
-        box-shadow: inset 0 4px 10px rgba(255, 255, 255, 0.55), 0 6px 14px rgba(224, 86, 132, 0.18);
-    }
-
-    .banner-rosa h1,
-    .banner-rosa div {
-        color: #262626 !important;
-        font-family: var(--fuente-cute) !important;
-    }
-
-    .banner-rosa h1 {
-        font-size: 2.2rem !important;
-        margin-bottom: 0.25rem !important;
-        letter-spacing: 0.5px;
-    }
-
-    .ficha-rosa {
-        background-color: rgba(255, 198, 219, 0.94) !important;
-        border: 2px solid #f08cb0 !important;
-        border-radius: 20px;
-        padding: 0.95rem 1.15rem;
-        margin-bottom: 0.85rem;
-        color: #262626 !important;
-        box-shadow: inset 0 3px 8px rgba(255, 255, 255, 0.45), 0 4px 10px rgba(224, 86, 132, 0.12);
-    }
-
-    .marco-patita {
-        background-color: rgba(255, 214, 229, 0.92) !important;
-        border: 2px solid #f08cb0 !important;
-        border-radius: 22px;
-        padding: 0.5rem;
-        margin-bottom: 1.25rem;
-        box-shadow: inset 0 3px 8px rgba(255, 255, 255, 0.55), 0 5px 14px rgba(224, 86, 132, 0.14);
-    }
-
-    .marco-patita img {
-        width: 100%;
-        max-height: 170px;
-        object-fit: cover;
-        border-radius: 16px;
-        display: block;
-    }
-
-    .foto-extra-box {
-        background-color: rgba(255, 212, 228, 0.94) !important;
-        border: 2px solid #f08cb0 !important;
-        border-radius: 20px;
-        padding: 0.55rem;
-        margin-bottom: 0.95rem;
-        box-shadow: inset 0 3px 7px rgba(255, 255, 255, 0.55), 0 4px 10px rgba(224, 86, 132, 0.14);
-    }
-
-    .foto-extra-box img {
-        width: 100%;
-        max-height: 185px;
-        object-fit: cover;
-        border-radius: 15px;
-        display: block;
-    }
-
-    .cargando-custom {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        background-color: rgba(255, 212, 228, 0.96);
-        border: 2px solid #f08cb0;
-        border-radius: 18px;
-        padding: 0.7rem 1rem;
-        margin-bottom: 0.9rem;
-    }
-
-    .cargando-custom img {
-        width: 38px;
-        height: 38px;
-        border-radius: 50%;
-        object-fit: cover;
-        animation: girarCargando 1.6s linear infinite;
-    }
-
-    @keyframes girarCargando {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-    }
-
-    div.stTextInput input,
-    [data-testid="stFileUploaderDropzone"] {
-        background-color: rgba(255, 230, 240, 0.96) !important;
-        color: #262626 !important;
-        border: 2px solid #ee82a8 !important;
-        border-radius: 20px !important;
-        box-shadow: inset 0 3px 7px rgba(255, 255, 255, 0.7), 0 4px 10px rgba(224, 86, 132, 0.12);
-    }
-
-    [data-testid="stFileUploaderDropzone"] button,
-    div.stButton > button {
-        background: linear-gradient(180deg, #ff9ec4 0%, #ff79ad 52%, #f45e98 100%) !important;
-        color: #262626 !important;
-        border: 2px solid #e24c86 !important;
-        border-radius: 24px !important;
-        font-family: var(--fuente-cute) !important;
-        font-size: 1.08rem !important;
-        font-weight: 400 !important;
-        letter-spacing: 0.4px;
-        padding: 0.58rem 1.35rem !important;
-        box-shadow:
-            inset 0 4px 7px rgba(255, 255, 255, 0.78),
-            inset 0 -5px 8px rgba(190, 42, 102, 0.28),
-            0 6px 0 #d4427b,
-            0 10px 16px rgba(212, 66, 123, 0.28) !important;
-        transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease !important;
-    }
-
-    [data-testid="stFileUploaderDropzone"] button:hover,
-    div.stButton > button:hover {
-        background: linear-gradient(180deg, #ffadd0 0%, #ff87b6 52%, #f86aa1 100%) !important;
-        transform: translateY(-2px) !important;
-    }
-
-    [data-testid="stMetric"],
-    [data-testid="stAlert"] {
-        background: linear-gradient(180deg, rgba(255, 210, 227, 0.96) 0%, rgba(255, 184, 211, 0.96) 100%) !important;
-        border: 2px solid #f08cb0 !important;
-        border-radius: 20px !important;
-        padding: 0.75rem 1rem !important;
-        color: #262626 !important;
-        box-shadow: inset 0 3px 7px rgba(255, 255, 255, 0.65), 0 5px 12px rgba(224, 86, 132, 0.15);
-    }
-
-    [data-testid="stProgress"] > div > div {
-        border-radius: 999px !important;
-        background-color: rgba(255, 232, 241, 0.9) !important;
-        border: 1.5px solid #eb7ca4 !important;
-    }
-
-    [data-testid="stProgress"] > div > div > div {
-        background: linear-gradient(180deg, #ff99c2 0%, #e05684 100%) !important;
-        border-radius: 999px !important;
-        box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.65);
-    }
-
-    @media (max-width: 768px) {
-        .block-container {
-            padding: 1.1rem 1rem 1.6rem 1rem !important;
-            border-radius: 20px !important;
-            margin-top: 0.6rem !important;
-        }
-        .banner-rosa h1 {
-            font-size: 1.55rem !important;
-        }
-    }
-</style>
-"""
-
-estilos_finales = (
-    css_base.replace("__FONDO_APP__", css_fondo_app)
-    .replace("__FONDO_SIDEBAR__", css_fondo_sidebar)
-    .replace("__CONTENIDO_AFTER_SIDEBAR__", contenido_after_sidebar)
-    .replace("__ESTILO_ICONO_SIDEBAR__", estilo_icono_sidebar)
+css_fondo_app = (
+    f'background-image: url("data:image/jpeg;base64,{fondo_b64}") !important;'
+    "background-size: cover !important;"
+    "background-position: center !important;"
+    "background-repeat: no-repeat !important;"
+    if fondo_b64
+    else "background-color: #f9cfe0 !important;"
 )
-st.markdown(estilos_finales, unsafe_allow_html=True)
+
+estilo_icono_sidebar = (
+    f'background-image: url("data:image/jpeg;base64,{flechita_b64}") !important;'
+    "background-size: 24px 24px !important;"
+    "background-repeat: no-repeat !important;"
+    "background-position: center !important;"
+    if flechita_b64
+    else "background-image: none !important;"
+)
+
+contenido_after_sidebar = (
+    'content: "" !important;'
+    if flechita_b64
+    else 'content: "☰" !important; font-size: 1.1rem !important; color: #262626 !important;'
+)
+
+st.markdown(
+    f"""
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+    <style>
+        :root {{
+            --fuente-cute: 'Pacifico', 'Caveat', cursive;
+        }}
+        .stApp, [data-testid="stSidebar"], [data-testid="stSidebar"] * {{
+            font-family: var(--fuente-cute) !important;
+            color: #262626 !important;
+        }}
+        .stApp {{
+            {css_fondo_app}
+        }}
+        [data-testid="collapsedControl"],
+        [data-testid="stSidebarCollapseButton"],
+        [data-testid="stSidebarExpandButton"] {{
+            min-width: 44px !important;
+            height: 44px !important;
+            background-color: rgba(255, 198, 219, 0.96) !important;
+            border: 2px solid #f08cb0 !important;
+            border-radius: 14px !important;
+        }}
+        [data-testid="collapsedControl"] *,
+        [data-testid="stSidebarCollapseButton"] *,
+        [data-testid="stSidebarExpandButton"] *,
+        [data-testid="stIconMaterial"] {{
+            display: none !important;
+        }}
+        [data-testid="collapsedControl"]::after,
+        [data-testid="stSidebarCollapseButton"]::after,
+        [data-testid="stSidebarExpandButton"]::after {{
+            {contenido_after_sidebar}
+            display: inline-flex !important;
+            width: 24px !important;
+            height: 24px !important;
+            {estilo_icono_sidebar}
+        }}
+        .block-container {{
+            background-color: rgba(255, 220, 233, 0.92) !important;
+            border: 3px solid #f29bb9 !important;
+            border-radius: 24px;
+            padding: 1.4rem 1.5rem 2rem 1.5rem;
+            margin-top: 1rem;
+            max-width: 1080px;
+        }}
+        .banner-rosa {{
+            background: linear-gradient(135deg, rgba(255, 158, 187, 0.96) 0%, rgba(255, 194, 212, 0.96) 100%);
+            border-radius: 20px;
+            padding: 1.2rem 1.4rem;
+            margin-bottom: 1rem;
+            border: 2px solid #f47aa0;
+        }}
+        .ficha-rosa {{
+            background-color: rgba(255, 198, 219, 0.95) !important;
+            border: 2px solid #f08cb0 !important;
+            border-radius: 18px;
+            padding: 0.85rem 1rem;
+            margin-bottom: 0.8rem;
+        }}
+        .marco-patita img, .foto-extra-box img {{
+            width: 100%;
+            max-height: 170px;
+            object-fit: cover;
+            border-radius: 15px;
+            display: block;
+            margin-bottom: 0.8rem;
+        }}
+        div.stButton > button, [data-testid="stFileUploaderDropzone"] button {{
+            background: linear-gradient(180deg, #ff9ec4 0%, #ff79ad 52%, #f45e98 100%) !important;
+            color: #262626 !important;
+            border: 2px solid #e24c86 !important;
+            border-radius: 22px !important;
+        }}
+        .cargando-custom {{
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            background-color: rgba(255, 212, 228, 0.96);
+            border: 2px solid #f08cb0;
+            border-radius: 16px;
+            padding: 0.65rem 0.9rem;
+            margin-bottom: 0.8rem;
+        }}
+        .cargando-custom img {{
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+        }}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 INFO_CLASES = {
     "Piel sana": ("Baja", "Sin signos visibles relevantes; mantén observación habitual."),
@@ -383,7 +202,7 @@ def obtener_modelo(ruta_modelo: str):
 
     if ruta_modelo and os.path.exists(ruta_modelo):
         modelo = tf.keras.models.load_model(ruta_modelo)
-        return modelo, tf, True
+        return modelo, tf
 
     base = tf.keras.applications.MobileNetV2(
         input_shape=(IMG_SIZE[0], IMG_SIZE[1], 3),
@@ -394,32 +213,14 @@ def obtener_modelo(ruta_modelo: str):
     base.trainable = False
     salida = tf.keras.layers.Dense(len(CLASES), activation="softmax")(base.output)
     modelo = tf.keras.Model(inputs=base.input, outputs=salida)
-    return modelo, tf, False
+    return modelo, tf
 
 
 def preparar_imagen(img: Image.Image, tf_module) -> np.ndarray:
-    img_rgb = img.convert("RGB").resize(IMG_SIZE)
+    img_rgb = ImageOps.exif_transpose(img).convert("RGB").resize(IMG_SIZE)
     arr = tf_module.keras.utils.img_to_array(img_rgb)
     arr = tf_module.keras.applications.mobilenet_v2.preprocess_input(arr)
     return np.expand_dims(arr, axis=0)
-
-
-def mostrar_cargando_personalizado(contenedor, texto: str = "Revisando la imagen...") -> None:
-    if cargando_b64:
-        contenedor.markdown(
-            f"""
-            <div class="cargando-custom">
-                <img src="data:image/jpeg;base64,{cargando_b64}" alt="Cargando">
-                <span>{texto}</span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    else:
-        contenedor.markdown(
-            f'<div class="cargando-custom"><span>{PATITA_BLANCA_SVG} {texto}</span></div>',
-            unsafe_allow_html=True,
-        )
 
 
 with st.sidebar:
@@ -452,7 +253,7 @@ st.markdown(
 
 if patita_b64:
     st.markdown(
-        f'<div class="marco-patita"><img src="data:image/png;base64,{patita_b64}" alt="Patitas cute"></div>',
+        f'<div class="marco-patita"><img src="data:image/jpeg;base64,{patita_b64}" alt="Patitas cute"></div>',
         unsafe_allow_html=True,
     )
 
@@ -464,15 +265,22 @@ with col_izq:
         unsafe_allow_html=True,
     )
     foto = st.file_uploader(
-        "Elige una foto de tu galería o archivos (JPG, PNG o WEBP)",
+        "Elige una foto (JPG, PNG o WEBP)",
         type=["jpg", "jpeg", "png", "webp"],
         label_visibility="collapsed",
     )
 
+    imagen = None
     if foto is not None:
-        imagen = Image.open(foto)
-        st.image(imagen, caption="Vista previa de la foto", use_container_width=True)
-        analizar = st.button("Analizar imagen", type="primary", use_container_width=True)
+        try:
+            imagen = Image.open(foto)
+            vista = ImageOps.exif_transpose(imagen).convert("RGB")
+            vista.thumbnail((700, 700))
+            st.image(vista, caption="Vista previa de la foto", use_container_width=True)
+            analizar = st.button("Analizar imagen", type="primary", use_container_width=True)
+        except Exception as e:
+            analizar = False
+            st.error(f"No se pudo leer la imagen: {e}")
     else:
         analizar = False
         if perrito_b64:
@@ -495,28 +303,36 @@ with col_der:
         f'<div class="ficha-rosa"><b>♡ Resultados orientativos {PATITA_BLANCA_SVG}</b></div>',
         unsafe_allow_html=True,
     )
-    if foto is not None and analizar:
+    if imagen is not None and analizar:
         estado_carga = st.empty()
-        mostrar_cargando_personalizado(estado_carga, "Cargando modelo y revisando la imagen...")
-        modelo, tf_mod, _ = obtener_modelo(RUTA_MODELO_POR_DEFECTO)
-        lote = preparar_imagen(imagen, tf_mod)
-        probs = modelo.predict(lote, verbose=0)[0]
-        estado_carga.empty()
+        if cargando_b64:
+            estado_carga.markdown(
+                f'<div class="cargando-custom"><img src="data:image/jpeg;base64,{cargando_b64}" alt="Cargando"><span>Revisando la imagen...</span></div>',
+                unsafe_allow_html=True,
+            )
+        try:
+            modelo, tf_mod = obtener_modelo(RUTA_MODELO_POR_DEFECTO)
+            lote = preparar_imagen(imagen, tf_mod)
+            probs = modelo.predict(lote, verbose=0)[0]
+            estado_carga.empty()
 
-        idx = int(np.argmax(probs))
-        clase_top = CLASES[idx]
-        confianza_top = float(probs[idx]) * 100
-        urgencia, nota = INFO_CLASES[clase_top]
+            idx = int(np.argmax(probs))
+            clase_top = CLASES[idx]
+            confianza_top = float(probs[idx]) * 100
+            urgencia, nota = INFO_CLASES[clase_top]
 
-        m1, m2 = st.columns(2)
-        m1.metric("Resultado principal", clase_top, f"{confianza_top:.1f}%")
-        m2.metric("Nivel de atención", urgencia)
+            m1, m2 = st.columns(2)
+            m1.metric("Resultado principal", clase_top, f"{confianza_top:.1f}%")
+            m2.metric("Nivel de atención", urgencia)
 
-        st.markdown(f'<div class="ficha-rosa"><b>Sugerencia:</b> {nota}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="ficha-rosa"><b>Sugerencia:</b> {nota}</div>', unsafe_allow_html=True)
 
-        for etiqueta, p in sorted(zip(CLASES, probs), key=lambda x: x[1], reverse=True):
-            pct = float(p) * 100
-            st.write(f"**{etiqueta}** — {pct:.1f}%")
-            st.progress(min(max(float(p), 0.0), 1.0))
+            for etiqueta, p in sorted(zip(CLASES, probs), key=lambda x: x[1], reverse=True):
+                pct = float(p) * 100
+                st.write(f"**{etiqueta}** — {pct:.1f}%")
+                st.progress(min(max(float(p), 0.0), 1.0))
+        except Exception as e:
+            estado_carga.empty()
+            st.error(f"Error al analizar: {e}")
     else:
         st.write("Sube una foto de tu perrito o gatito y pulsa **Analizar imagen** para ver los porcentajes.")
