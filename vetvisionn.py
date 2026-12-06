@@ -42,11 +42,15 @@ RUTA_FONDO = "fonditoapp.jpg"
 RUTA_PATITA = "patitacute.png"
 RUTA_FLECHITA = "flechita.webp"
 RUTA_CARGANDO = "cargandopink.jpg"
+RUTA_CHIHUAHUA = "chihuahua.jpg"
+RUTA_PERRITO = "perrito.jpg"
 
 fondo_b64 = obtener_imagen_base64(RUTA_FONDO)
 patita_b64 = obtener_imagen_base64(RUTA_PATITA)
 flechita_b64 = obtener_imagen_base64(RUTA_FLECHITA)
 cargando_b64 = obtener_imagen_base64(RUTA_CARGANDO)
+chihuahua_b64 = obtener_imagen_base64(RUTA_CHIHUAHUA)
+perrito_b64 = obtener_imagen_base64(RUTA_PERRITO)
 
 PATITA_BLANCA_SVG = """
 <svg width="24" height="24" viewBox="0 0 24 24" fill="#FFFFFF" xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle; display: inline-block;">
@@ -110,6 +114,38 @@ css_base = """
     .material-symbols-outlined,
     [data-testid="stIconMaterial"] {
         font-family: 'Material Symbols Outlined', 'Material Icons' !important;
+    }
+
+    /* Reemplaza el texto/icono keyboard_double del botón de la barra lateral por flechita.webp */
+    [data-testid="collapsedControl"] {
+        font-size: 0 !important;
+        color: transparent !important;
+        width: 46px !important;
+        height: 46px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background-color: rgba(255, 198, 219, 0.95) !important;
+        border: 2px solid #f08cb0 !important;
+        border-radius: 14px !important;
+        box-shadow: 0 4px 10px rgba(224, 86, 132, 0.2) !important;
+    }
+
+    [data-testid="collapsedControl"] * {
+        font-size: 0 !important;
+        color: transparent !important;
+        display: none !important;
+    }
+
+    [data-testid="collapsedControl"]::after {
+        content: "" !important;
+        display: block !important;
+        width: 28px !important;
+        height: 28px !important;
+        background-image: url("data:image/webp;base64,__FLECHITA_B64__") !important;
+        background-size: contain !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
     }
 
     .stApp {
@@ -189,17 +225,21 @@ css_base = """
         display: block;
     }
 
-    .flechita-guia {
-        display: flex;
-        align-items: center;
-        gap: 0.65rem;
-        margin: 0.4rem 0 0.85rem 0;
+    .foto-extra-box {
+        background-color: rgba(255, 212, 228, 0.94) !important;
+        border: 2px solid #f08cb0 !important;
+        border-radius: 20px;
+        padding: 0.55rem;
+        margin-bottom: 0.95rem;
+        box-shadow: inset 0 3px 7px rgba(255, 255, 255, 0.55), 0 4px 10px rgba(224, 86, 132, 0.14);
     }
 
-    .flechita-guia img {
-        width: 56px;
-        height: auto;
-        border-radius: 10px;
+    .foto-extra-box img {
+        width: 100%;
+        max-height: 185px;
+        object-fit: cover;
+        border-radius: 15px;
+        display: block;
     }
 
     .cargando-custom {
@@ -298,7 +338,11 @@ css_base = """
 </style>
 """
 
-estilos_finales = css_base.replace("__FONDO_APP__", css_fondo_app).replace("__FONDO_SIDEBAR__", css_fondo_sidebar)
+estilos_finales = (
+    css_base.replace("__FONDO_APP__", css_fondo_app)
+    .replace("__FONDO_SIDEBAR__", css_fondo_sidebar)
+    .replace("__FLECHITA_B64__", flechita_b64)
+)
 st.markdown(estilos_finales, unsafe_allow_html=True)
 
 INFO_CLASES = {
@@ -358,6 +402,11 @@ def mostrar_cargando_personalizado(contenedor, texto: str = "Revisando la imagen
 
 with st.sidebar:
     st.markdown(f"### {PATITA_BLANCA_SVG} Tips para tu foto", unsafe_allow_html=True)
+    if chihuahua_b64:
+        st.markdown(
+            f'<div class="foto-extra-box"><img src="data:image/jpeg;base64,{chihuahua_b64}" alt="Chihuahua"></div>',
+            unsafe_allow_html=True,
+        )
     st.markdown(
         """
         <div class="ficha-rosa">
@@ -394,16 +443,6 @@ with col_izq:
         f'<div class="ficha-rosa"><b>{PATITA_BLANCA_SVG} Subir fotografía de tu mascota</b></div>',
         unsafe_allow_html=True,
     )
-    if flechita_b64:
-        st.markdown(
-            f"""
-            <div class="flechita-guia">
-                <img src="data:image/webp;base64,{flechita_b64}" alt="Flechita">
-                <span>Selecciona una foto aquí abajo</span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
     foto = st.file_uploader(
         "Elige una imagen (JPG, PNG o WEBP)",
         type=["jpg", "jpeg", "png", "webp"],
@@ -416,6 +455,11 @@ with col_izq:
         analizar = st.button("Analizar imagen", type="primary", use_container_width=True)
     else:
         analizar = False
+        if perrito_b64:
+            st.markdown(
+                f'<div class="foto-extra-box"><img src="data:image/jpeg;base64,{perrito_b64}" alt="Perrito"></div>',
+                unsafe_allow_html=True,
+            )
         st.markdown(
             """
             <div class="ficha-rosa">
