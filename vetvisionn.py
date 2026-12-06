@@ -1,4 +1,5 @@
 import base64
+import io
 import os
 import sys
 import numpy as np
@@ -7,6 +8,7 @@ import streamlit as st
 
 
 def iniciar_streamlit_si_no_esta_activo() -> None:
+    """Lanza `streamlit run` automáticamente si el script se ejecuta con `python app.py`."""
     try:
         from streamlit.runtime.scriptrunner import get_script_run_ctx
 
@@ -29,28 +31,27 @@ st.set_page_config(
 
 
 @st.cache_data(show_spinner=False)
-def obtener_imagen_base64(ruta_imagen: str, max_lado: int = 900) -> str:
+def obtener_imagen_base64(ruta_imagen: str, max_lado: int = 800, calidad: int = 75) -> str:
+    """Comprime y convierte una imagen a base64 en caché para cargar rápido en PC y móvil."""
     if not ruta_imagen or not os.path.exists(ruta_imagen):
         return ""
     try:
         with Image.open(ruta_imagen) as im:
             im = ImageOps.exif_transpose(im).convert("RGB")
             im.thumbnail((max_lado, max_lado))
-            import io
-
             buf = io.BytesIO()
-            im.save(buf, format="JPEG", quality=75, optimize=True)
+            im.save(buf, format="JPEG", quality=calidad, optimize=True)
             return base64.b64encode(buf.getvalue()).decode("utf-8")
     except Exception:
         return ""
 
 
-fondo_b64 = obtener_imagen_base64("fonditoapp.jpg", max_lado=900)
-patita_b64 = obtener_imagen_base64("patitacute.png", max_lado=700)
-flechita_b64 = obtener_imagen_base64("flechita.webp", max_lado=120)
-cargando_b64 = obtener_imagen_base64("cargandopink.jpg", max_lado=160)
-chihuahua_b64 = obtener_imagen_base64("chihuahua.jpg", max_lado=500)
-perrito_b64 = obtener_imagen_base64("perrito.jpg", max_lado=500)
+fondo_b64 = obtener_imagen_base64("fonditoapp.jpg", max_lado=900, calidad=72)
+patita_b64 = obtener_imagen_base64("patitacute.png", max_lado=700, calidad=75)
+flechita_b64 = obtener_imagen_base64("flechita.webp", max_lado=120, calidad=80)
+cargando_b64 = obtener_imagen_base64("cargandopink.jpg", max_lado=160, calidad=75)
+chihuahua_b64 = obtener_imagen_base64("chihuahua.jpg", max_lado=500, calidad=75)
+perrito_b64 = obtener_imagen_base64("perrito.jpg", max_lado=500, calidad=75)
 
 PATITA_BLANCA_SVG = """
 <svg width="24" height="24" viewBox="0 0 24 24" fill="#FFFFFF" xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle; display: inline-block;">
@@ -71,6 +72,16 @@ css_fondo_app = (
     else "background-color: #f9cfe0 !important;"
 )
 
+css_fondo_sidebar = (
+    "background-image: linear-gradient(rgba(249, 207, 224, 0.86), rgba(249, 207, 224, 0.86)), "
+    f'url("data:image/jpeg;base64,{fondo_b64}") !important;'
+    "background-size: cover !important;"
+    "background-position: center !important;"
+    "background-repeat: no-repeat !important;"
+    if fondo_b64
+    else "background-color: #f9cfe0 !important;"
+)
+
 estilo_icono_sidebar = (
     f'background-image: url("data:image/jpeg;base64,{flechita_b64}") !important;'
     "background-size: 24px 24px !important;"
@@ -83,7 +94,7 @@ estilo_icono_sidebar = (
 contenido_after_sidebar = (
     'content: "" !important;'
     if flechita_b64
-    else 'content: "☰" !important; font-size: 1.1rem !important; color: #262626 !important;'
+    else 'content: "☰" !important; font-size: 1.15rem !important; color: #262626 !important;'
 )
 
 st.markdown(
@@ -95,73 +106,116 @@ st.markdown(
         :root {{
             --fuente-cute: 'Pacifico', 'Caveat', cursive;
         }}
-        .stApp, [data-testid="stSidebar"], [data-testid="stSidebar"] * {{
+
+        .stApp,
+        [data-testid="stSidebar"],
+        [data-testid="stSidebar"] * {{
             font-family: var(--fuente-cute) !important;
             color: #262626 !important;
         }}
+
         .stApp {{
             {css_fondo_app}
+            font-size: 1.05rem;
         }}
+
+        [data-testid="stSidebar"],
+        [data-testid="stSidebar"] > div {{
+            {css_fondo_sidebar}
+        }}
+
         [data-testid="collapsedControl"],
         [data-testid="stSidebarCollapseButton"],
         [data-testid="stSidebarExpandButton"] {{
             min-width: 44px !important;
             height: 44px !important;
+            padding: 0 10px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
             background-color: rgba(255, 198, 219, 0.96) !important;
             border: 2px solid #f08cb0 !important;
             border-radius: 14px !important;
+            box-shadow: 0 4px 10px rgba(224, 86, 132, 0.2) !important;
         }}
+
         [data-testid="collapsedControl"] *,
         [data-testid="stSidebarCollapseButton"] *,
         [data-testid="stSidebarExpandButton"] *,
         [data-testid="stIconMaterial"] {{
             display: none !important;
         }}
+
         [data-testid="collapsedControl"]::after,
         [data-testid="stSidebarCollapseButton"]::after,
         [data-testid="stSidebarExpandButton"]::after {{
             {contenido_after_sidebar}
             display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
             width: 24px !important;
             height: 24px !important;
             {estilo_icono_sidebar}
         }}
+
         .block-container {{
             background-color: rgba(255, 220, 233, 0.92) !important;
             border: 3px solid #f29bb9 !important;
-            border-radius: 24px;
-            padding: 1.4rem 1.5rem 2rem 1.5rem;
-            margin-top: 1rem;
+            border-radius: 26px;
+            padding: 1.8rem 2rem 2.2rem 2rem;
+            margin-top: 1.2rem;
+            margin-bottom: 1.8rem;
             max-width: 1080px;
+            box-shadow: 0 12px 30px rgba(214, 110, 150, 0.22);
         }}
+
         .banner-rosa {{
             background: linear-gradient(135deg, rgba(255, 158, 187, 0.96) 0%, rgba(255, 194, 212, 0.96) 100%);
             border-radius: 20px;
-            padding: 1.2rem 1.4rem;
-            margin-bottom: 1rem;
+            padding: 1.3rem 1.6rem;
+            margin-bottom: 1.2rem;
             border: 2px solid #f47aa0;
         }}
+
+        .banner-rosa h1 {{
+            font-size: 2rem !important;
+            margin-bottom: 0.25rem !important;
+        }}
+
         .ficha-rosa {{
             background-color: rgba(255, 198, 219, 0.95) !important;
             border: 2px solid #f08cb0 !important;
             border-radius: 18px;
-            padding: 0.85rem 1rem;
-            margin-bottom: 0.8rem;
+            padding: 0.9rem 1.1rem;
+            margin-bottom: 0.85rem;
         }}
-        .marco-patita img, .foto-extra-box img {{
+
+        .marco-patita img,
+        .foto-extra-box img {{
             width: 100%;
-            max-height: 170px;
+            max-height: 175px;
             object-fit: cover;
-            border-radius: 15px;
+            border-radius: 16px;
             display: block;
-            margin-bottom: 0.8rem;
+            margin-bottom: 0.9rem;
         }}
-        div.stButton > button, [data-testid="stFileUploaderDropzone"] button {{
+
+        [data-testid="stFileUploaderDropzone"] {{
+            background-color: rgba(255, 230, 240, 0.96) !important;
+            border: 2px solid #ee82a8 !important;
+            border-radius: 18px !important;
+        }}
+
+        div.stButton > button,
+        [data-testid="stFileUploaderDropzone"] button {{
             background: linear-gradient(180deg, #ff9ec4 0%, #ff79ad 52%, #f45e98 100%) !important;
             color: #262626 !important;
             border: 2px solid #e24c86 !important;
             border-radius: 22px !important;
+            min-height: 44px !important;
+            padding: 0.55rem 1.25rem !important;
         }}
+
         .cargando-custom {{
             display: flex;
             align-items: center;
@@ -169,14 +223,38 @@ st.markdown(
             background-color: rgba(255, 212, 228, 0.96);
             border: 2px solid #f08cb0;
             border-radius: 16px;
-            padding: 0.65rem 0.9rem;
-            margin-bottom: 0.8rem;
+            padding: 0.65rem 0.95rem;
+            margin-bottom: 0.85rem;
         }}
+
         .cargando-custom img {{
             width: 36px;
             height: 36px;
             border-radius: 50%;
             object-fit: cover;
+        }}
+
+        /* Ajustes específicos para teléfonos y tablets */
+        @media (max-width: 768px) {{
+            .block-container {{
+                padding: 1rem 0.95rem 1.5rem 0.95rem !important;
+                border-radius: 20px !important;
+                margin-top: 0.6rem !important;
+                margin-bottom: 1rem !important;
+            }}
+
+            .banner-rosa {{
+                padding: 1rem 1.1rem !important;
+            }}
+
+            .banner-rosa h1 {{
+                font-size: 1.45rem !important;
+            }}
+
+            .marco-patita img,
+            .foto-extra-box img {{
+                max-height: 145px !important;
+            }}
         }}
     </style>
     """,
@@ -216,8 +294,17 @@ def obtener_modelo(ruta_modelo: str):
     return modelo, tf
 
 
+def cargar_imagen_segura(archivo_subido) -> Image.Image:
+    """Lee y normaliza la imagen subida para que no falle por rotación o tamaño en móvil."""
+    archivo_subido.seek(0)
+    with Image.open(archivo_subido) as im:
+        img_limpia = ImageOps.exif_transpose(im).convert("RGB")
+        img_limpia.thumbnail((1280, 1280))
+        return img_limpia.copy()
+
+
 def preparar_imagen(img: Image.Image, tf_module) -> np.ndarray:
-    img_rgb = ImageOps.exif_transpose(img).convert("RGB").resize(IMG_SIZE)
+    img_rgb = img.convert("RGB").resize(IMG_SIZE)
     arr = tf_module.keras.utils.img_to_array(img_rgb)
     arr = tf_module.keras.applications.mobilenet_v2.preprocess_input(arr)
     return np.expand_dims(arr, axis=0)
@@ -261,26 +348,26 @@ col_izq, col_der = st.columns([1.05, 1.25], gap="large")
 
 with col_izq:
     st.markdown(
-        f'<div class="ficha-rosa"><b>{PATITA_BLANCA_SVG} Subir foto (Galería o Archivos)</b></div>',
+        f'<div class="ficha-rosa"><b>{PATITA_BLANCA_SVG} Subir fotografía de tu mascota</b></div>',
         unsafe_allow_html=True,
     )
     foto = st.file_uploader(
-        "Elige una foto (JPG, PNG o WEBP)",
+        "Elige una imagen (JPG, PNG o WEBP)",
         type=["jpg", "jpeg", "png", "webp"],
         label_visibility="collapsed",
     )
 
-    imagen = None
+    imagen_lista = None
     if foto is not None:
         try:
-            imagen = Image.open(foto)
-            vista = ImageOps.exif_transpose(imagen).convert("RGB")
-            vista.thumbnail((700, 700))
-            st.image(vista, caption="Vista previa de la foto", use_container_width=True)
+            imagen_lista = cargar_imagen_segura(foto)
+            vista_previa = imagen_lista.copy()
+            vista_previa.thumbnail((640, 640))
+            st.image(vista_previa, caption="Vista previa de la foto", use_container_width=True)
             analizar = st.button("Analizar imagen", type="primary", use_container_width=True)
         except Exception as e:
             analizar = False
-            st.error(f"No se pudo leer la imagen: {e}")
+            st.error(f"No se pudo cargar la imagen: {e}")
     else:
         analizar = False
         if perrito_b64:
@@ -303,7 +390,7 @@ with col_der:
         f'<div class="ficha-rosa"><b>♡ Resultados orientativos {PATITA_BLANCA_SVG}</b></div>',
         unsafe_allow_html=True,
     )
-    if imagen is not None and analizar:
+    if imagen_lista is not None and analizar:
         estado_carga = st.empty()
         if cargando_b64:
             estado_carga.markdown(
@@ -312,7 +399,7 @@ with col_der:
             )
         try:
             modelo, tf_mod = obtener_modelo(RUTA_MODELO_POR_DEFECTO)
-            lote = preparar_imagen(imagen, tf_mod)
+            lote = preparar_imagen(imagen_lista, tf_mod)
             probs = modelo.predict(lote, verbose=0)[0]
             estado_carga.empty()
 
@@ -333,6 +420,7 @@ with col_der:
                 st.progress(min(max(float(p), 0.0), 1.0))
         except Exception as e:
             estado_carga.empty()
-            st.error(f"Error al analizar: {e}")
+            st.error(f"Error al analizar la imagen: {e}")
     else:
         st.write("Sube una foto de tu perrito o gatito y pulsa **Analizar imagen** para ver los porcentajes.")
+
