@@ -30,8 +30,9 @@ st.set_page_config(
 )
 
 
+@st.cache_data(show_spinner=False)
 def obtener_imagen_base64(ruta_imagen: str) -> str:
-    """Convierte una imagen a base64 para incrustarla en HTML/CSS."""
+    """Convierte una imagen a base64 y la guarda en caché para no repetirlo en cada recarga."""
     if not os.path.exists(ruta_imagen):
         return ""
     with open(ruta_imagen, "rb") as f:
@@ -68,7 +69,7 @@ if fondo_b64:
         "background-size: cover !important;"
         "background-position: center bottom !important;"
         "background-repeat: no-repeat !important;"
-        "background-attachment: fixed !important;"
+        "background-attachment: scroll !important;"
     )
     css_fondo_sidebar = (
         "background-image: linear-gradient(rgba(249, 207, 224, 0.78), rgba(249, 207, 224, 0.78)), "
@@ -116,28 +117,45 @@ css_base = """
         font-family: 'Material Symbols Outlined', 'Material Icons' !important;
     }
 
-    /* Reemplaza el texto/icono keyboard_double del botón de la barra lateral por flechita.webp */
-    [data-testid="collapsedControl"] {
+    [data-testid="collapsedControl"],
+    [data-testid="stSidebarCollapseButton"],
+    [data-testid="stSidebarExpandButton"],
+    button[kind="header"] {
         font-size: 0 !important;
+        line-height: 0 !important;
         color: transparent !important;
         width: 46px !important;
         height: 46px !important;
-        display: flex !important;
+        min-width: 46px !important;
+        display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
         background-color: rgba(255, 198, 219, 0.95) !important;
         border: 2px solid #f08cb0 !important;
         border-radius: 14px !important;
         box-shadow: 0 4px 10px rgba(224, 86, 132, 0.2) !important;
+        overflow: hidden !important;
+        position: relative !important;
     }
 
-    [data-testid="collapsedControl"] * {
+    [data-testid="collapsedControl"] *,
+    [data-testid="stSidebarCollapseButton"] *,
+    [data-testid="stSidebarExpandButton"] *,
+    button[kind="header"] *,
+    [data-testid="stIconMaterial"] {
         font-size: 0 !important;
+        line-height: 0 !important;
         color: transparent !important;
-        display: none !important;
+        opacity: 0 !important;
+        width: 0 !important;
+        height: 0 !important;
+        overflow: hidden !important;
     }
 
-    [data-testid="collapsedControl"]::after {
+    [data-testid="collapsedControl"]::after,
+    [data-testid="stSidebarCollapseButton"]::after,
+    [data-testid="stSidebarExpandButton"]::after,
+    button[kind="header"]::after {
         content: "" !important;
         display: block !important;
         width: 28px !important;
@@ -146,6 +164,7 @@ css_base = """
         background-size: contain !important;
         background-repeat: no-repeat !important;
         background-position: center !important;
+        opacity: 1 !important;
     }
 
     .stApp {
@@ -276,7 +295,8 @@ css_base = """
     }
 
     [data-testid="stFileUploaderDropzone"] button,
-    div.stButton > button {
+    div.stButton > button,
+    .btn-galeria-movil {
         background: linear-gradient(180deg, #ff9ec4 0%, #ff79ad 52%, #f45e98 100%) !important;
         color: #262626 !important;
         border: 2px solid #e24c86 !important;
@@ -292,26 +312,16 @@ css_base = """
             0 6px 0 #d4427b,
             0 10px 16px rgba(212, 66, 123, 0.28) !important;
         transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease !important;
+        cursor: pointer;
+        display: inline-block;
+        text-align: center;
     }
 
     [data-testid="stFileUploaderDropzone"] button:hover,
-    div.stButton > button:hover {
+    div.stButton > button:hover,
+    .btn-galeria-movil:hover {
         background: linear-gradient(180deg, #ffadd0 0%, #ff87b6 52%, #f86aa1 100%) !important;
         transform: translateY(-2px) !important;
-        box-shadow:
-            inset 0 5px 8px rgba(255, 255, 255, 0.85),
-            inset 0 -5px 8px rgba(190, 42, 102, 0.28),
-            0 8px 0 #d4427b,
-            0 13px 20px rgba(212, 66, 123, 0.34) !important;
-    }
-
-    [data-testid="stFileUploaderDropzone"] button:active,
-    div.stButton > button:active {
-        transform: translateY(4px) !important;
-        box-shadow:
-            inset 0 3px 6px rgba(180, 35, 95, 0.35),
-            0 2px 0 #d4427b,
-            0 4px 8px rgba(212, 66, 123, 0.22) !important;
     }
 
     [data-testid="stMetric"],
@@ -334,6 +344,17 @@ css_base = """
         background: linear-gradient(180deg, #ff99c2 0%, #e05684 100%) !important;
         border-radius: 999px !important;
         box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.65);
+    }
+
+    @media (max-width: 768px) {
+        .block-container {
+            padding: 1.1rem 1rem 1.6rem 1rem !important;
+            border-radius: 20px !important;
+            margin-top: 0.6rem !important;
+        }
+        .banner-rosa h1 {
+            font-size: 1.55rem !important;
+        }
     }
 </style>
 """
@@ -443,6 +464,31 @@ with col_izq:
         f'<div class="ficha-rosa"><b>{PATITA_BLANCA_SVG} Subir fotografía de tu mascota</b></div>',
         unsafe_allow_html=True,
     )
+
+    # Selector enfocado en imágenes para dispositivos táctiles
+    st.markdown(
+        """
+        <div style="margin-bottom: 0.6rem;">
+            <label for="input_galeria_paw" class="btn-galeria-movil" style="width:100%;">
+                ฅ Elegir foto (Galería / Imágenes)
+            </label>
+            <input id="input_galeria_paw" type="file" accept="image/*" style="display:none;"
+                onchange="
+                    const file = this.files[0];
+                    if (!file) return;
+                    const dt = new DataTransfer();
+                    dt.items.add(file);
+                    const stInput = window.parent.document.querySelector('[data-testid=\\'stFileUploaderDropzone\\'] input[type=\\'file\\']');
+                    if (stInput) {
+                        stInput.files = dt.files;
+                        stInput.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                ">
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
     foto = st.file_uploader(
         "Elige una imagen (JPG, PNG o WEBP)",
         type=["jpg", "jpeg", "png", "webp"],
@@ -499,3 +545,4 @@ with col_der:
             st.progress(min(max(float(p), 0.0), 1.0))
     else:
         st.write("Sube una foto de tu perrito o gatito y pulsa **Analizar imagen** para ver los porcentajes.")
+
