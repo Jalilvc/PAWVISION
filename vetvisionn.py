@@ -124,6 +124,7 @@ st.markdown(
             {css_fondo_sidebar}
         }}
 
+        /* Botón de barra lateral visible y funcional */
         [data-testid="collapsedControl"],
         [data-testid="stSidebarCollapseButton"],
         [data-testid="stSidebarExpandButton"] {{
@@ -204,6 +205,17 @@ st.markdown(
             background-color: rgba(255, 230, 240, 0.96) !important;
             border: 2px solid #ee82a8 !important;
             border-radius: 18px !important;
+            padding: 0.9rem !important;
+        }}
+
+        /* Asegura que los textos y botones del cargador sean legibles */
+        [data-testid="stFileUploaderDropzone"] span,
+        [data-testid="stFileUploaderDropzone"] small,
+        [data-testid="stFileUploaderDropzone"] div,
+        [data-testid="stFileUploaderDropzone"] button {{
+            color: #262626 !important;
+            opacity: 1 !important;
+            visibility: visible !important;
         }}
 
         div.stButton > button,
@@ -211,9 +223,10 @@ st.markdown(
             background: linear-gradient(180deg, #ff9ec4 0%, #ff79ad 52%, #f45e98 100%) !important;
             color: #262626 !important;
             border: 2px solid #e24c86 !important;
-            border-radius: 22px !important;
-            min-height: 44px !important;
-            padding: 0.55rem 1.25rem !important;
+            border-radius: 20px !important;
+            min-height: 42px !important;
+            padding: 0.5rem 1.1rem !important;
+            white-space: nowrap !important;
         }}
 
         .cargando-custom {{
@@ -234,7 +247,6 @@ st.markdown(
             object-fit: cover;
         }}
 
-        /* Ajustes específicos para teléfonos y tablets */
         @media (max-width: 768px) {{
             .block-container {{
                 padding: 1rem 0.95rem 1.5rem 0.95rem !important;
@@ -299,7 +311,7 @@ def cargar_imagen_segura(archivo_subido) -> Image.Image:
     archivo_subido.seek(0)
     with Image.open(archivo_subido) as im:
         img_limpia = ImageOps.exif_transpose(im).convert("RGB")
-        img_limpia.thumbnail((1280, 1280))
+        img_limpia.thumbnail((1200, 1200))
         return img_limpia.copy()
 
 
@@ -367,7 +379,7 @@ with col_izq:
             analizar = st.button("Analizar imagen", type="primary", use_container_width=True)
         except Exception as e:
             analizar = False
-            st.error(f"No se pudo cargar la imagen: {e}")
+            st.error(f"No se pudo cargar la imagen (prueba con otra o de menor peso): {e}")
     else:
         analizar = False
         if perrito_b64:
